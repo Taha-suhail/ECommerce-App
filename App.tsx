@@ -1,20 +1,48 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import FlashMessage, { showMessage } from "react-native-flash-message";
 
+import { NavigationContainer } from "@react-navigation/native";
+import MainAppStack from "./src/navigation/MainAppStack";
+import { useFonts } from "expo-font";
+import { Provider } from "react-redux";
+import { persistor, store } from "./src/store/store";
+import { s, vs } from "react-native-size-matters";
+import i18n from "./src/localization/i18n";
+import { I18nextProvider } from "react-i18next";
+import { PersistGate } from "redux-persist/integration/react";
 export default function App() {
+  const [fontsLoaded] = useFonts({
+    "Nunito-Bold": require("./src/assets/fonts/Nunito-Bold.ttf"),
+    "Nunito-Medium": require("./src/assets/fonts/Nunito-Medium.ttf"),
+  });
+
+  if (!fontsLoaded) {
+    return <ActivityIndicator size={"large"} />;
+  }
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <>
+      <Provider store={store}>
+        <PersistGate persistor={persistor}>
+          <I18nextProvider i18n={i18n}>
+            <NavigationContainer>
+              <FlashMessage
+                position="top"
+                style={{ paddingVertical: vs(20), marginTop: vs(28) }}
+              />
+              <MainAppStack />
+            </NavigationContainer>
+          </I18nextProvider>
+        </PersistGate>
+      </Provider>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
+    // flex: 1,
+    // backgroundColor: "#fff",
+    // alignItems: "center",
+    // justifyContent: "center",
   },
 });
