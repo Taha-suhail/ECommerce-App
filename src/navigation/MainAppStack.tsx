@@ -7,40 +7,63 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { AppColors } from "../styles/colors";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth } from "../config/firebase";
-
+import { auth, db } from "../config/firebase";
+import WaitingForApproval from "../screens/ApprovalScreen/WaitingForApproval";
+import { doc, getDoc } from "firebase/firestore";
 const Stack = createStackNavigator();
 
 export default function MainAppStack() {
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [userData, setUserData] = useState<object | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [initialRoute, setInitialRoute] = useState<
+    "AuthStack" | "MainAppBottomTabs" | "ApprovalScreen"
+  >("AuthStack");
 
   useEffect(() => {
-    onAuthStateChanged(auth, (userDataFromFirebase) => {
-      if (userDataFromFirebase) {
-        console.log("User is signed In");
-        setUserData(userDataFromFirebase);
-        setIsLoading(false);
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        try {
+          // Fetch user document
+          const docRef = doc(db, "users", user.uid);
+          const docSnap = await getDoc(docRef);
+
+          if (docSnap.exists()) {
+            const data = docSnap.data();
+            if (data.isApproved === true) {
+              setInitialRoute("MainAppBottomTabs");
+            } else {
+              setInitialRoute("ApprovalScreen");
+            }
+          } else {
+            console.warn("User document not found.");
+            setInitialRoute("AuthStack");
+          }
+        } catch (err) {
+          console.error("Error checking approval status:", err);
+          setInitialRoute("AuthStack");
+        }
       } else {
-        console.log("User is signed out");
-        setIsLoading(false);
+        setInitialRoute("AuthStack");
       }
+      setIsLoading(false);
     });
+
+    return () => unsubscribe();
   }, []);
 
   if (isLoading) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-        <ActivityIndicator size={"large"} color={AppColors.primary} />
+        <ActivityIndicator size="large" color={AppColors.primary} />
       </View>
     );
   }
+
   return (
     <Stack.Navigator
       screenOptions={{
         headerShown: false,
       }}
-      initialRouteName={userData ? "MainAppBottomTabs" : "AuthStack"}
+      initialRouteName={initialRoute}
     >
       <Stack.Screen name="AuthStack" component={AuthStack} />
       <Stack.Screen name="MainAppBottomTabs" component={MainAppBottomTabs} />
@@ -53,6 +76,11 @@ export default function MainAppStack() {
         name="MyOrderScreen"
         options={{ headerShown: true, headerTitle: "My Orders" }}
         component={MyOrderScreen}
+      />
+      <Stack.Screen
+        name="ApprovalScreen"
+        options={{ headerShown: false, headerTitle: "Approval Screen" }}
+        component={WaitingForApproval}
       />
     </Stack.Navigator>
   );

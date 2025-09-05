@@ -53,6 +53,14 @@ const CheckoutScreen = () => {
     resolver: yupResolver(schema),
   });
   const saveOrder = async (formData: formData) => {
+    if (!userData?.uid) {
+      console.log("❌ UID is missing in userData:", userData);
+      showMessage({
+        type: "danger",
+        message: "User not logged in properly. Try again.",
+      });
+      return;
+    }
     try {
       const orderBody = {
         ...formData,
@@ -61,7 +69,10 @@ const CheckoutScreen = () => {
         createdAt: new Date(),
         totalPrice,
       };
-      const userOrderRef = collection(doc(db, "users", userData.uid), "orders");
+      const userOrderRef = collection(
+        doc(db, "users", userData?.uid),
+        "orders"
+      );
       await addDoc(userOrderRef, orderBody);
       const ordersRef = collection(db, "orders");
       await addDoc(ordersRef, orderBody);

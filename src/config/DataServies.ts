@@ -1,4 +1,4 @@
-import { collection, doc, getDocs } from "firebase/firestore";
+import { collection, doc, getDocs, getDoc } from "firebase/firestore";
 import { auth, db } from "./firebase";
 
 export const getProductData = async () => {
@@ -29,5 +29,24 @@ export const fetchUserOrders = async () => {
     return orderList;
   } catch (error) {
     console.error("Some Error occured ", error);
+  }
+};
+
+export const fetchUserData = async (userId) => {
+  if (!userId) {
+    return null;
+  }
+  try {
+    const userDocRef = doc(db, "users", userId);
+    const userSnap = await getDoc(userDocRef);
+    if (userSnap.exists()) {
+      const userData = userSnap.data();
+      return userData;
+    } else {
+      console.log("error occured!!");
+      return null;
+    }
+  } catch (error) {
+    console.log("Some error occured while fetching users data");
   }
 };

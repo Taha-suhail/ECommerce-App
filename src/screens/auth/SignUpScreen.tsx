@@ -13,10 +13,11 @@ import { useForm } from "react-hook-form";
 import * as yup from "yup";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { createUserWithEmailAndPassword } from "firebase/auth";
-import { auth } from "../../config/firebase";
+import { auth, db } from "../../config/firebase";
 import { showMessage } from "react-native-flash-message";
 import { useDispatch } from "react-redux";
 import { setUserData } from "../../store/reducers/userSlice";
+import { doc, setDoc } from "firebase/firestore";
 
 const schema = yup.object({
   userName: yup
@@ -50,11 +51,23 @@ const SignUpScreen = () => {
         data.password
       );
       Alert.alert("User Created");
-      navigation.navigate("MainAppBottomTabs");
+      await setDoc(
+        doc(db, "users", userCreds.user.uid),
+        {
+          uid: userCreds.user.uid,
+          email: data.email,
+          username: data.userName,
+          createdAt: new Date().toISOString(),
+          isApproved: false,
+        },
+        { merge: true } // <- IMPORTANT: keeps existing fields like orders intact
+      );
+
       const userCredsObj = {
         uid: userCreds.user.uid,
       };
       dispatch(setUserData(userCredsObj));
+      navigation.replace("ApprovalScreen");
       return userCreds.user;
     } catch (error: any) {
       let errorMessage = "";

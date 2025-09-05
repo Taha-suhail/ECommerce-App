@@ -7,7 +7,7 @@ import { SharedPaddingHorizontal } from "../../styles/sharedStyles";
 import AppText from "../../components/texts/AppText";
 import { s } from "react-native-size-matters";
 import { useNavigation } from "@react-navigation/native";
-import { fetchUserOrders } from "../../config/DataServies";
+import { fetchUserData } from "../../config/DataServies";
 import { SheetManager } from "react-native-actions-sheet";
 import LanguageBottomSheet from "../../components/language/LanguageBottomSheet";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -15,8 +15,21 @@ import { auth } from "../../config/firebase";
 import { signOut } from "@firebase/auth";
 
 const ProfileScreen = () => {
+  const [username, setUsername] = useState(" ");
   const navigation = useNavigation();
+  const userId = auth.currentUser?.uid;
+  const someFunction = async () => {
+    const userData = await fetchUserData(userId);
 
+    if (userData) {
+      const userName = userData.username;
+      setUsername(userName);
+      console.log("User Name:", userName);
+    }
+  };
+  useEffect(() => {
+    someFunction();
+  }, []);
   const confirmDelete = () => {
     Alert.alert(
       "Are you sure?",
@@ -51,7 +64,7 @@ const ProfileScreen = () => {
           paddingHorizontal: SharedPaddingHorizontal + 10,
         }}
       >
-        Hello, Goku
+        Hello, {username}
       </AppText>
       <View style={{ paddingHorizontal: SharedPaddingHorizontal }}>
         <ProfileSectionButton
